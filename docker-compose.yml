@@ -1,0 +1,110 @@
+x-client-image: &client-image
+  image: federated-learning-client:latest
+
+x-client-env: &client-env
+  CONFIG_PATH: "/app/config.yaml"
+
+x-client-common: &client-common
+  <<: *client-image
+  depends_on:
+    data-init:
+      condition: service_completed_successfully
+    server:
+      condition: service_healthy
+  environment: *client-env
+  volumes:
+    - ./data:/data
+    - ./config.yaml:/app/config.yaml:ro
+  deploy:
+    resources:
+      limits:
+        cpus: "1.0"
+        memory: 2G
+      
+      reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+services:
+  data-init:
+    <<: *client-image
+    build:
+      context: .
+      dockerfile: client/Dockerfile
+    container_name: fl-data-init
+    command: ["python", "scripts/partition_cifar10.py", "--config", "/app/config.yaml"]
+    environment:
+      CONFIG_PATH: "/app/config.yaml"
+    volumes:
+      - ./data:/data
+      - ./config.yaml:/app/config.yaml:ro
+
+  server:
+    image: federated-learning-server:latest
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: fl-server
+    environment:
+      CONFIG_PATH: "/app/config.yaml"
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; s=socket.create_connection(('127.0.0.1', 8080), timeout=2); s.close()",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  client-0:
+    <<: *client-common
+    container_name: fl-client-0
+    environment:
+      <<: *client-env
+      CLIENT_ID: "0"
+
+  client-1:
+    <<: *client-common
+    container_name: fl-client-1
+    environment:
+      <<: *client-env
+      CLIENT_ID: "1"
+
+  # client-2:
+  #   <<: *client-common
+  #   container_name: fl-client-2
+  #   environment:
+  #     <<: *client-env
+  #     CLIENT_ID: "2"
+
+  # client-3:
+  #   <<: *client-common
+  #   container_name: fl-client-3
+  #   environment:
+  #     <<: *client-env
+  #     CLIENT_ID: "3"
+
+    # Example GPU reservation for Docker Compose on an NVIDIA workstation.
+    # Enable NVIDIA Container Toolkit on the host, add CUDA-enabled PyTorch
+    # images/dependencies, then uncomment the reservation below per client.
+    #
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: "1.0"
+    #       memory: 2G
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]

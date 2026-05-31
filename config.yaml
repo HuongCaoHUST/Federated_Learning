@@ -1,0 +1,52 @@
+# Central runtime config for the local Flower demo.
+
+federated:
+  num_rounds: 3
+  num_clients: 2
+  fraction_fit: 1.0
+  fraction_evaluate: 1.0
+  min_fit_clients: 2
+  min_evaluate_clients: 2
+  min_available_clients: 2
+  local_epochs: 2
+
+server:
+  bind_address: "0.0.0.0:8080"
+
+client:
+  server_address: "server:8080"
+  batch_size: 2
+  num_workers: 0
+  use_cuda: false
+  # Set to null to train/evaluate all batches in each client partition.
+  max_train_batches: 20
+  max_eval_batches: 20
+
+optimizer:
+  lr: 0.01
+  momentum: 0.9
+  weight_decay: 0.0005
+
+dataset:
+  data_dir: "/data"
+  seed: 42
+  # Use only a subset of CIFAR-10 for faster local demos. Set both to 1.0
+  # to use the full 50,000 train and 10,000 test samples before IID split.
+  train_fraction: 0.2
+  test_fraction: 0.2
+  partition:
+    type: "non_iid"       # Options: "iid" or "non_iid"
+    dirichlet_alpha: 0.5  # Distribution coefficient (only used when type is "non_iid")
+
+model:
+  # Options: vgg16, alexnet, mobilenet_v1, mobilenet_v2,
+  # mobilenet_v3_small, mobilenet_v3_large
+  name: "vgg16"
+  num_classes: 10
+  in_channels: 3
+  # Model-specific parameters are intentionally omitted here so each model uses
+  # its own default architecture. Optional overrides:
+  # dropout: 0.5
+  # classifier_hidden: 4096       # vgg16/alexnet
+  # adaptive_pool_size: 7         # vgg16 default; alexnet default is 6
+  # width_multiplier: 1.0         # mobilenet_v1/v2/v3
