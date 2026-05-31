@@ -15,17 +15,17 @@ x-client-common: &client-common
   volumes:
     - ./data:/data
     - ./config.yaml:/app/config.yaml:ro
-  deploy:
-    resources:
-      limits:
-        cpus: "1.0"
-        memory: 2G
+  # deploy:
+  #   resources:
+  #     limits:
+  #       cpus: "1.0"
+  #       memory: 2G
       
-      reservations:
-          devices:
-            - driver: nvidia
-              count: 1
-              capabilities: [gpu]
+  #     reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: 1
+  #             capabilities: [gpu]
 
 services:
   data-init:
